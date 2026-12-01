@@ -51,6 +51,15 @@ A new project ships with one agent, `docs/agents/sys-init-starter.md`: the **Sta
 - **What it does, in order:** fills in project identity and the README, asks `auto_agents` and `main_merge`, sets up and runs the gate, writes the first repo map and decision, proposes the agent team for the Administrator's approval and creates it, commits, and reports.
 - **Retirement:** it runs once. After reporting it asks whether to remove itself; on yes it deletes its own file in a separate commit. `docs/agents/` is never auto-applied by `ai-project-starter update`, so it does not come back. If kept, it is set to `Status : OFF`.
 
+## The security agent
+
+A new project also ships `docs/agents/sys-security-check.md`, the security auditor. It **reports, never fixes**: it may not edit code or files outside `security/`, and it may not write, alter or delete anything in a database. It points the problem out, names the agent that should fix it, and waits for the Administrator's approval.
+
+- **Every commit.** `scripts/security-check.mjs` scans the staged change for exposed secrets and secret-looking files, and a `PreToolUse` hook runs it on each `git commit` made through Claude Code, blocking the commit on a finding. A commit that touches a sensitive path (the list above, plus access-control code) is blocked until the agent has reviewed the diff and run `node scripts/security-check.mjs --approve`. The gate runs the same scan on the staged change.
+- **Full scans** are sporadic: on the Administrator's request or another agent's. Each writes `security/SECURITY_LOG_<date>.md` and updates the incremental, priority-ordered `security/SECURITY_ROADMAP.md` (`[ ]` open, `[x]` resolved).
+- **Exposed secrets are P0.** They are reported first, and their value is never written to a log, the roadmap or the chat.
+- **Own worktree** (`bash scripts/agent-team.sh start sys-security-check`). Each finished log is committed to the project's main working branch by a rebase and a fast-forward, never a force-push. That is the one exception to "no agent merges its own work", and it covers only files under `security/`.
+
 ## When to spawn
 
 Spawn only when **all** of these hold:
@@ -136,4 +145,4 @@ The PR body states what changed, how it was verified, and what is still open. Ti
 
 ## Boundaries
 
-Sub-agents inherit every rule in `AGENTS.md`, including the budget guardrails. In addition, no agent other than Main may: merge a PR, edit `VERSION`, create tags, promote `[Unreleased]`, change CI, add dependencies, or alter this file. An agent that needs one of these proposes it in its PR and stops. Those go up the chain to Main, and from Main to the Administrator.
+Sub-agents inherit every rule in `AGENTS.md`, including the budget guardrails. In addition, no agent other than Main may (the security agent's log-only fast-forwards under `security/` excepted): merge a PR, edit `VERSION`, create tags, promote `[Unreleased]`, change CI, add dependencies, or alter this file. An agent that needs one of these proposes it in its PR and stops. Those go up the chain to Main, and from Main to the Administrator.

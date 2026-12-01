@@ -44,7 +44,7 @@ It runs format, lint, types, tests and the version gate for whatever the stack h
 
 **Tests:** new behavior ships with tests. Bug fixes ship with a test that fails before the fix. Coverage floor is the knob in section 0 — report a shortfall to Main rather than deleting or weakening tests to reach the number.
 
-**Security — checked before every commit:** no secrets in code or logs; input validated at every boundary; parameterized queries; output escaped; authn/authz on every non-public route; errors don't leak internals. Full checklist and incident steps: `docs/guides/security.md` (auto-loaded via `.claude/rules/security.md` when a security-sensitive path is touched). A suspected leaked secret stops the work and goes to the Administrator immediately.
+**Security — checked before every commit:** no secrets in code or logs; input validated at every boundary; parameterized queries; output escaped; authn/authz on every non-public route; errors don't leak internals. Full checklist and incident steps: `docs/guides/security.md` (auto-loaded via `.claude/rules/security.md` when a security-sensitive path is touched). A suspected leaked secret stops the work and goes to the Administrator immediately. Every commit made through Claude Code is scanned for exposed secrets by `scripts/security-check.mjs` (a hook blocks it on a finding); the `sys-security-check` agent reviews commits that touch sensitive paths, runs full scans on request and keeps the reports in `security/`.
 
 **Code:** small focused files and functions (knobs in section 0); errors handled, never silently swallowed; no dead code left behind. Immutability is the default for shared or long-lived state; local mutation in hot paths is fine when measured, unless section 0 says otherwise.
 
