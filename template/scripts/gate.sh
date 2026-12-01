@@ -54,6 +54,13 @@ if [[ -x scripts/agent-team.sh ]]; then
   bash scripts/agent-team.sh check || FAILED=1
 fi
 
+if command -v node >/dev/null 2>&1 && [[ -f scripts/security-check.mjs ]]; then
+  echo "--- security: exposed secrets in the staged change"
+  # exit 1 = secrets (fails the gate); exit 3 = sensitive paths, which is the sys-security-check agent's review, not a gate failure
+  node scripts/security-check.mjs --staged; rc=$?
+  [[ $rc -eq 1 ]] && FAILED=1
+fi
+
 if command -v node >/dev/null 2>&1 && [[ -f scripts/skills.mjs && -d .claude/skills ]]; then
   echo "--- skills frontmatter"
   node scripts/skills.mjs check || FAILED=1

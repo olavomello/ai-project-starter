@@ -18,6 +18,12 @@ Read before touching auth, data access, uploads, payments, or anything reachable
 - The `ai-dash` mod can also write `docs/pending-decisions.md` (taking an approved row out) and submit prompts to the session (`$.prompt.submit`), for the Pending decisions band and for approvals made in AI Dash. An approval is an instruction to the agent, so AI Dash's `POST /api/decisions/approve` is guarded like its other writes (local Host, JSON, the `X-AI-Dash` header, a body of one id) and only ever queues a prompt built from a row of that file.
 - Third-party mods (Claude Code plugins with JavaScript hooks): a mod runs with your permissions, and one with a `tool.check` hook can approve a call this project's own `PreToolUse` hooks blocked. Before installing any mod — including this starter's own `ai-dash` — run `claude plugin validate <dir>` and read its `hooks:` and `calls:` lines.
 
+## Automatic checks and the security agent
+
+- `scripts/security-check.mjs` scans the staged change for exposed secrets (private keys, cloud and API tokens, credentials in URLs, hard-coded passwords) and for secret-looking files (`.env`, keys, certificates, credential files). A `PreToolUse` hook runs it on every `git commit` made through Claude Code and blocks the commit on a finding; `scripts/gate.sh` runs the same scan. Findings carry the file, line, rule and length, never the value. A line with `security-check: ignore` is skipped, for test fixtures and docs.
+- A commit that touches a sensitive path (dependency manifests, CI, infra, migrations, auth, payments, webhooks, uploads, `.claude/`) waits for a review by the `sys-security-check` agent (`docs/agents/sys-security-check.md`).
+- Full scans, their reports (`security/SECURITY_LOG_<date>.md`) and the priority-ordered `security/SECURITY_ROADMAP.md` come from that agent, on request. It reports and routes; it never fixes or touches data.
+
 ## If something is found
 
 1. Stop the current work.

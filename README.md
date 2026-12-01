@@ -296,11 +296,13 @@ scripts/agents-status.mjs         turns an agent on or off: rewrites its Status 
 scripts/tasks.mjs                 the task taxonomy with a status per task, and `start`/`done` markers (AI Dash's Tasks card)
 scripts/prices.mjs                reads and edits docs/model-prices.json (AI Dash > Settings > Model prices)
 scripts/ais-update.mjs            checks for a newer starter and applies the update (the mod's Update button)
+scripts/security-check.mjs        scans what is about to be committed for exposed secrets; the commit hook and the gate run it
 
 ai-dash/                          static monitoring page, deployable to Vercel with zero config
 docs/tasks.md                     fixed task taxonomy used by the log and listed in AI Dash's Tasks card
 docs/model-prices.json            starting prices (average list prices, dated) — edit them in AI Dash > Settings > Model prices
-docs/agents/                      one committed file per agent; ships with sys-init-starter.md (one-time, removed after setup)
+docs/agents/                      one committed file per agent; ships with sys-init-starter.md (one-time, removed after setup) and sys-security-check.md
+security/                         the security agent's reports: SECURITY_LOG_<date>.md per scan and the incremental SECURITY_ROADMAP.md
 .claude/agents/                   generated Claude Code subagent pointers for docs/agents/ (they show up as @agent-<name>)
 docs/guides/                      loaded on demand: security, efficiency, delegation, claude-code
 docs/repo-map.md, decisions.md    agent cache, committed
@@ -337,7 +339,7 @@ docs/adr/                         Architecture Decision Records — template.md 
 `scripts/gate.sh` is the single entrypoint every agent runs instead of reasoning about whether the code is correct:
 
 ```
-format → lint → types → test → agent-team check → version gate
+format → lint → types → test → security (staged secrets) → agent-team check → version gate
 ```
 
 Each step auto-detects your stack and is skipped (not failed) if nothing matches. A failing gate blocks the commit — agents fix the cause, never the gate itself. Add `--release` before tagging to also enforce the changelog/tag rules.

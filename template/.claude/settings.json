@@ -24,7 +24,8 @@
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-force-push.sh" }
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-force-push.sh" },
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/security-check.mjs --hook" }
         ]
       },
       {
