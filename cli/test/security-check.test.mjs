@@ -36,8 +36,8 @@ test('scanLine finds real-looking secrets and skips placeholders, env reads and 
   assert.equal(scanLine(`token = "${GH}"`)[0].rule, 'github-token');
   assert.equal(scanLine(`key: ${AWS}`)[0].rule, 'aws-access-key');
   assert.equal(scanLine(KEY_BLOCK)[0].rule, 'private-key');
-  assert.equal(scanLine('const url = "postgres://app:s3cretPass@db.internal:5432/app"')[0].rule, 'credentials-in-url');
-  assert.equal(scanLine('password = "hunter2hunter2"')[0].rule, 'hardcoded-secret');
+  assert.equal(scanLine('const url = "postgres://app:s3cretPass@db.internal:5432/app"')[0].rule, 'credentials-in-url'); // security-check: ignore (fake fixture)
+  assert.equal(scanLine('password = "hunter2hunter2"')[0].rule, 'hardcoded-secret'); // security-check: ignore (fake fixture)
   assert.deepEqual(scanLine('password = process.env.DB_PASSWORD'), []);
   assert.deepEqual(scanLine('password = "<your password here>"'), []);
   assert.deepEqual(scanLine('postgres://user:password@localhost/db'), []);
