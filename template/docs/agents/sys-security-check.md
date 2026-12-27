@@ -89,7 +89,11 @@ Everything lives in `security/` (create it if missing).
 - **`SECURITY_ROADMAP.md`**, an incremental spec you update on every scan: the needed updates **ordered by
   priority, highest first** (P0 exposed secret or active exploit, P1 critical, P2 high, P3 medium and
   hardening). Open items are `- [ ]`, resolved ones `- [x]` (keep them, with the log that closed them).
-  Items are IDs that stay stable across scans.
+  Items are IDs that stay stable across scans. Keep each item on one line in the format of the comment at the
+  bottom of the roadmap (`- [ ] SEC-001 (P1) Title — \`file:line\`. What. Fix: ... Owner: ... Found: SECURITY_LOG_<date>.md`);
+  when one is fixed, change `[ ]` to `[x]` and add `Closed by: SECURITY_LOG_<date>.md`. AI Dash's Security page and its
+  **Dash Shield** score (0 to 100) are read from that format. After updating the roadmap run
+  `node scripts/security-score.mjs` and put the score in the Summary line of your report.
 
 ### Finishing a scan
 
