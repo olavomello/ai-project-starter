@@ -108,6 +108,22 @@ export function checkStaged(dir) {
   return { findings, sensitive, files };
 }
 
+/** What `git commit -a` would commit: every tracked file that differs from HEAD, staged or not. */
+export function checkWorktree(dir) {
+  const files = git(['-C', dir, 'diff', 'HEAD', '--name-only', '--diff-filter=ACMR', '-z']).split('\0').filter(Boolean);
+  const findings = scanDiff(git(['-C', dir, 'diff', 'HEAD', '-U0', '--no-color', '--diff-filter=ACMR']));
+  for (const f of files) if (SECRET_FILES.test(f)) findings.push({ file: f, line: 0, rule: 'secret-file', severity: 'critical', length: 0 });
+  const sensitive = files.filter((f) => SENSITIVE.test(f) && !f.startsWith('security/'));
+  return { findings, sensitive, files };
+}
+
+/** True when the commit stages tracked changes itself: `-a`, `--all`, or a short-flag group such as `-am`. */
+export function commitsAll(command) {
+  const m = /\bgit\b[^;&|]*?\bcommit\b([^;&|]*)/.exec(command || '');
+  if (!m) return false;
+  return /(?:^|\s)(?:--all\b|-[A-Za-z]*a[A-Za-z]*(?=\s|$))/.test(m[1].replace(/(["']).*?\1/g, ' '));
+}
+
 const markerDir = (dir) => {
   const common = git(['-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir']).trim();
   return join(dirname(common), '.agents', 'state', 'security-checked');
@@ -156,6 +172,18 @@ function runHook() {
   if (!top) return 0;
   let result;
   try { result = checkStaged(top); } catch { return 0; } // never block a commit because the check itself broke
+  if (commitsAll(input.tool_input?.command)) {
+    // `git commit -a` commits changes that are not staged yet, so the staged scan alone would miss them.
+    let wt = null;
+    try { wt = checkWorktree(top); } catch { /* no HEAD yet (first commit): the staged scan above covers it */ }
+    if (wt) {
+      if (wt.findings.length) { console.error(`Blocked: ${report(wt.findings, wt.sensitive, false)}`); return 2; }
+      if (wt.sensitive.length && !isMarked(top)) {
+        console.error(`Blocked until reviewed.\n${report([], wt.sensitive, false)}\nThis commit uses -a, so what gets committed is not what was reviewed. Stage the files with git add, ask @agent-sys-security-check to review the staged change, then commit without -a.`);
+        return 2;
+      }
+    }
+  }
   if (!result.files.length && !result.findings.length) return 0;
   if (result.findings.length) {
     console.error(`Blocked: ${report(result.findings, result.sensitive, false)}`);

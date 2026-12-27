@@ -132,6 +132,30 @@
         flex: none;
         display: inline-block;
       }
+      .orb-dot {
+        display: block;
+        box-sizing: border-box;
+        border-radius: 50%;
+        border: 2px solid var(--border);
+        border-top-color: var(--accent-2);
+      }
+      .orb-dot.searching {
+        animation: orb-spin 0.9s linear infinite;
+      }
+      .orb-dot.listening {
+        border-color: var(--accent-2);
+        animation: orb-breathe 2.2s ease-in-out infinite;
+      }
+      @keyframes orb-spin {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes orb-breathe {
+        0%, 100% { transform: scale(0.7); opacity: 0.5; }
+        50% { transform: scale(1); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .orb-dot.searching, .orb-dot.listening { animation: none; }
+      }
       button.theme {
         background: var(--surface-1);
         color: var(--text-2);
@@ -2868,29 +2892,21 @@
         }
       })();
 
-      // Animated loading indicators (thinking-orbs-universal, via CDN — https://libraries.dev/orbs).
-      // Vanilla JS build, no bundler required. Degrades to plain text if the CDN
-      // is unreachable, so a blocked network never breaks the dashboard itself.
-      let mountOrbFn = null;
+      // Animated loading indicators, drawn here in CSS: no code is fetched from another site (the server's
+      // Content-Security-Policy would refuse it). "searching" turns, "listening" breathes.
       const orbHandles = new Map();
-      const orbReady =
-        import("https://cdn.jsdelivr.net/npm/thinking-orbs-universal/+esm")
-          .then((mod) => {
-            mountOrbFn = mod.mountOrb;
-          })
-          .catch(() => {
-            mountOrbFn = false;
-          }); // CDN unreachable — callers fall back to text
-
-      async function showOrb(elId, state, size = 16) {
-        await orbReady;
+      function showOrb(elId, state, size = 16) {
         const el = document.getElementById(elId);
-        if (!el || !mountOrbFn) return;
-        orbHandles.get(elId)?.destroy?.();
-        orbHandles.set(elId, mountOrbFn(el, { state, size }));
+        if (!el) return;
+        orbHandles.get(elId)?.remove();
+        const dot = document.createElement("i");
+        dot.className = "orb-dot " + (state === "listening" ? "listening" : "searching");
+        dot.style.width = dot.style.height = size + "px";
+        el.replaceChildren(dot);
+        orbHandles.set(elId, dot);
       }
       function hideOrb(elId) {
-        orbHandles.get(elId)?.destroy?.();
+        orbHandles.get(elId)?.remove();
         orbHandles.delete(elId);
         const el = document.getElementById(elId);
         if (el) el.innerHTML = "";

@@ -68,8 +68,12 @@ function parsePort(argv) {
 }
 const PORT = parsePort(process.argv.slice(2));
 
+// Only this server's own scripts, styles and requests may run in the page: a script from another site never loads,
+// so a compromised CDN package cannot execute inside the dashboard. (The page's own inline script needs 'unsafe-inline'.)
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+
 function send(res, status, body, contentType) {
-  res.writeHead(status, { 'content-type': contentType });
+  res.writeHead(status, { 'content-type': contentType, 'content-security-policy': CSP, 'x-content-type-options': 'nosniff' });
   res.end(body);
 }
 function sendJson(res, status, obj) {

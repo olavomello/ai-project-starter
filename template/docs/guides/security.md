@@ -20,7 +20,7 @@ Read before touching auth, data access, uploads, payments, or anything reachable
 
 ## Automatic checks and the security agent
 
-- `scripts/security-check.mjs` scans the staged change for exposed secrets (private keys, cloud and API tokens, credentials in URLs, hard-coded passwords) and for secret-looking files (`.env`, keys, certificates, credential files). A `PreToolUse` hook runs it on every `git commit` made through Claude Code and blocks the commit on a finding; `scripts/gate.sh` runs the same scan. Findings carry the file, line, rule and length, never the value. A line with `security-check: ignore` is skipped, for test fixtures and docs.
+- `scripts/security-check.mjs` scans the staged change for exposed secrets (private keys, cloud and API tokens, credentials in URLs, hard-coded passwords) and for secret-looking files (`.env`, keys, certificates, credential files). A `PreToolUse` hook runs it on every `git commit` made through Claude Code and blocks the commit on a finding; `scripts/gate.sh` runs the same scan. Findings carry the file, line, rule and length, never the value. A line with `security-check: ignore` is skipped, for test fixtures and docs. A `git commit -a` is scanned too, including the changes that were not staged. A commit made outside Claude Code (a plain terminal, an editor) has no hook, so `scripts/gate.sh` runs the full `--tracked` scan in CI, where nothing is staged.
 - A commit that touches a sensitive path (dependency manifests, CI, infra, migrations, auth, payments, webhooks, uploads, `.claude/`) waits for a review by the `sys-security-check` agent (`docs/agents/sys-security-check.md`).
 - Full scans, their reports (`security/SECURITY_LOG_<date>.md`) and the priority-ordered `security/SECURITY_ROADMAP.md` come from that agent, on request. It reports and routes; it never fixes or touches data.
 
@@ -35,3 +35,6 @@ Read before touching auth, data access, uploads, payments, or anything reachable
 ## Not an agent decision
 
 Disabling a security control, weakening auth for convenience, storing PII in a new place, or changing data retention — all go to the Administrator first.
+
+- AI Dash loads no code from other sites, and its local server sends a Content-Security-Policy that refuses any (`script-src 'self' 'unsafe-inline'`). A CDN package that is tampered with cannot run in the dashboard. Do not add a `<script src>` or an `import()` from a URL: vendor the code or write it in the page.
+- The CI workflow (`.github/workflows/gate.yml`) gives the token read access only and pins each action to a full commit sha. Bump a pin on purpose, and keep the version in the trailing comment.
