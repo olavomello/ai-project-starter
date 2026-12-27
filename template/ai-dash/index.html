@@ -1253,6 +1253,55 @@
         position: static;
         margin-left: auto;
       }
+      .shield-mini {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        width: 100%;
+        padding: 10px 13px;
+        margin-bottom: 10px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-1);
+        color: var(--text-3);
+        font: inherit;
+        font-size: 12px;
+        text-align: left;
+        cursor: pointer;
+      }
+      .shield-mini:hover { border-color: var(--accent-2); }
+      .shield-mini:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+      .shield-mini .ring { position: relative; width: 46px; height: 46px; flex: none; }
+      .shield-mini .ring svg { width: 46px; height: 46px; transform: rotate(-90deg); }
+      .shield-mini .ring circle { fill: none; stroke-width: 5; }
+      .shield-mini .ring .track { stroke: var(--border); }
+      .shield-mini .ring .fill { stroke: var(--text-3); stroke-linecap: round; }
+      .shield-mini.good .fill { stroke: var(--good); }
+      .shield-mini.warn .fill { stroke: var(--warning); }
+      .shield-mini.bad .fill { stroke: var(--critical); }
+      .shield-mini .ring b {
+        position: absolute; inset: 0; display: grid; place-items: center;
+        color: var(--text-1); font-size: 14px; font-weight: 700;
+      }
+      .shield-mini .txt { display: grid; gap: 1px; min-width: 0; }
+      .shield-mini .txt span { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+      .shield-mini .txt strong { color: var(--text-1); font-size: 13px; font-weight: 600; }
+      .shield-chip { display: none; }
+      @media (max-width: 900px) {
+        .shield-chip {
+          display: flex; align-items: center; gap: 7px;
+          position: fixed; top: 10px; right: 12px; z-index: 30;
+          padding: 5px 11px 5px 8px;
+          border: 1px solid var(--border); border-radius: 999px;
+          background: var(--surface-1); color: var(--text-1);
+          font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .shield-chip.good { border-color: var(--good); }
+        .shield-chip.warn { border-color: var(--warning); }
+        .shield-chip.bad { border-color: var(--critical); }
+        .shield-chip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+      }
       .sys {
         margin-top: auto;
         padding: 12px 13px;
@@ -2145,6 +2194,10 @@
             >Settings
           </button>
         </nav>
+        <button class="shield-mini" id="shield-mini" type="button" aria-label="Dash Shield: reading the local server">
+          <span class="ring"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="19"></circle><circle class="fill" cx="24" cy="24" r="19" stroke-dasharray="0 119.4"></circle></svg><b>&hellip;</b></span>
+          <span class="txt"><span>Dash Shield</span><strong>Checking</strong></span>
+        </button>
         <div class="sys off" id="sys">
           <b><i></i><span id="sys-title">Checking</span></b
           ><span id="sys-sub">Reading the local server</span>
@@ -2157,6 +2210,9 @@
           >By Olavo Mello</a
         >
       </aside>
+      <button class="shield-chip" id="shield-chip" type="button" aria-label="Dash Shield">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.3-8 9-4.8-.7-8-4.5-8-9V6z"></path></svg><span id="shield-chip-txt">&hellip;</span>
+      </button>
       <main class="main">
         <div class="wrap">
           <header>
@@ -4404,6 +4460,35 @@
   const MARK = { good: '\u2713', warn: '!', bad: '\u2715' };
   const C = 2 * Math.PI * 52;
   let shown = false, misses = 0, timer = null;
+  const mini = document.getElementById('shield-mini');
+  const chip = document.getElementById('shield-chip');
+  const chipTxt = document.getElementById('shield-chip-txt');
+  const MC = 2 * Math.PI * 19;
+
+  // The always-visible Dash Shield: a sidebar widget (and a small chip on narrow screens) that keeps the score
+  // on screen while agents run, whichever section is showing. d: null = reading, 'off' = no local server.
+  function mark(d) {
+    const off = d === 'off';
+    const none = !d || off || d.score === null;
+    const tone = none ? '' : TONE[d.grade];
+    const n = none ? 0 : d.score;
+    const name = !d ? 'Checking' : off ? 'Local server only' : d.score === null ? 'Not scanned yet' : d.grade;
+    mini.className = 'shield-mini ' + tone;
+    mini.setAttribute('aria-label', 'Dash Shield: ' + (none ? name : d.score + ' out of 100, ' + d.grade) + '. Open the Security page');
+    mini.querySelector('.fill').setAttribute('stroke-dasharray', (MC * n / 100).toFixed(1) + ' ' + MC.toFixed(1));
+    mini.querySelector('b').textContent = none ? '\u2014' : String(d.score);
+    mini.querySelector('strong').textContent = name;
+    chip.className = 'shield-chip ' + tone;
+    chipTxt.textContent = none ? 'Shield \u2014' : 'Shield ' + d.score;
+  }
+  const goSecurity = () => {
+    const nav = document.getElementById('nav-security');
+    if (!host.hidden) host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else if (nav && !nav.hidden) nav.click();
+  };
+  mini.addEventListener('click', goSecurity);
+  chip.addEventListener('click', goSecurity);
+  mark(null);
 
   function note(d) {
     if (d.score === null) return 'No security scan has been recorded yet. Ask the sys-security-check agent for one; until then there is nothing to score, and an empty list does not mean the project is safe.';
@@ -4453,11 +4538,13 @@
       if (!d.counts) throw new Error('shape');
       misses = 0;
       draw(d);
+      mark(d);
       host.hidden = false;
       if (!shown) { shown = true; document.getElementById('nav-security').hidden = false; }
     } catch {
       // No local server (static hosting): the page stays out of the menu. A busy server gets a few more tries first.
-      if (!shown && ++misses >= 5) clearInterval(timer);
+      if (!shown && ++misses >= 3) mark('off');
+      if (!shown && misses >= 5) clearInterval(timer);
     }
   }
   poll();

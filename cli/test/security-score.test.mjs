@@ -114,7 +114,7 @@ test('GET /api/security serves the page data to this origin only, and the page i
     assert.equal((await fetch(`http://127.0.0.1:${port}/api/security`, { method: 'POST' })).status, 405);
   } finally { child.kill(); rmSync(dir, { recursive: true, force: true }); }
   const html = readFileSync(join(TEMPLATE, 'ai-dash', 'index.html'), 'utf8');
-  for (const needle of ['data-nav="security"', 'id="security"', 'api/security', 'Dash Shield']) assert.ok(html.includes(needle), needle);
+  for (const needle of ['data-nav="security"', 'id="security"', 'api/security', 'Dash Shield', 'id="shield-mini"', 'id="shield-chip"']) assert.ok(html.includes(needle), needle);
 });
 
 test('the published data.json never carries findings', () => {
