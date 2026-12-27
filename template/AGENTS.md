@@ -111,6 +111,7 @@ Skills vendored in this repo — always available, versioned with the project:
 |---|---|---|
 | `semver-release` | `.claude/skills/semver-release/` | Release, bump, changelog, tag, version gate |
 | `photo-generation` | `.claude/skills/photo-generation/` | Photorealistic images via OpenAI |
+| `webapp-testing` | `.claude/skills/webapp-testing/` | Playwright tests of a local web UI (used by `tst-qa-guard`) |
 
 Skills that come from the account or an installed plugin, not vendored here. Use when present; fall back to normal work when not:
 

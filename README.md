@@ -297,11 +297,12 @@ scripts/tasks.mjs                 the task taxonomy with a status per task, and 
 scripts/prices.mjs                reads and edits docs/model-prices.json (AI Dash > Settings > Model prices)
 scripts/ais-update.mjs            checks for a newer starter and applies the update (the mod's Update button)
 scripts/security-check.mjs        scans what is about to be committed for exposed secrets; the commit hook and the gate run it
+scripts/qa-gate.mjs               the hand-off between the CI/CD agent and the test agent: request, check, verdict, status (a clearance per commit)
 
 ai-dash/                          static monitoring page, deployable to Vercel with zero config
 docs/tasks.md                     fixed task taxonomy used by the log and listed in AI Dash's Tasks card
 docs/model-prices.json            starting prices (average list prices, dated) — edit them in AI Dash > Settings > Model prices
-docs/agents/                      one committed file per agent; ships with sys-init-starter.md (one-time, removed after setup) and sys-security-check.md
+docs/agents/                      one committed file per agent; ships with sys-init-starter.md (one-time, removed after setup), sys-security-check.md and tst-qa-guard.md
 security/                         the security agent's reports: SECURITY_LOG_<date>.md per scan and the incremental SECURITY_ROADMAP.md
 .claude/agents/                   generated Claude Code subagent pointers for docs/agents/ (they show up as @agent-<name>)
 docs/guides/                      loaded on demand: security, efficiency, delegation, claude-code

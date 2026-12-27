@@ -60,6 +60,15 @@ A new project also ships `docs/agents/sys-security-check.md`, the security audit
 - **Exposed secrets are P0.** They are reported first, and their value is never written to a log, the roadmap or the chat.
 - **Own worktree** (`bash scripts/agent-team.sh start sys-security-check`). Each finished log is committed to the project's main working branch by a rebase and a fast-forward, never a force-push. That is the one exception to "no agent merges its own work", and it covers only files under `security/`.
 
+## The test agent and the CI/CD agent
+
+A new project also ships `docs/agents/tst-qa-guard.md`, the test layer that sits in front of every pipeline run. Unlike the security auditor it **executes fixes**, inside limits: it fixes tests and application code in its own worktree and opens a PR, and it routes everything that belongs to someone else (CI files, dependencies, infrastructure, exposed secrets, data) instead of touching it. It never merges its own PR.
+
+- **The CI/CD agent's side of the contract.** The agent that owns the pipeline (the one whose `Owns` covers `.github/**`) must not trigger a CI/CD run (a push that starts a workflow, a PR, a release tag) until `node scripts/qa-gate.mjs status` exits `0` for the exact commit. It asks first with `node scripts/qa-gate.mjs request --by <its name>`, applies the CI-file fixes the test agent routes to it, and asks again after any new commit. Put this rule in that agent's SCOPE AND RULES when you create it.
+- **The loop.** `request` -> the test agent checks (`qa-gate.mjs check`, the gate, tests, the security roadmap), fixes what it may, and records `verdict` as `cleared`, `fixes-pending` (a PR is open; ask again after the merge) or `blocked` (the Administrator decides). A clearance is bound to one commit, and after three rounds on a branch `status` reports `escalated`.
+- **What `check` looks at.** CI workflow files for missing `permissions:`, `pull_request_target`, untrusted GitHub context interpolated into `run:` scripts and actions not pinned to a commit, plus the exposed-secrets scan of every tracked file. State lives in `.agents/qa/` (local and git-ignored, shared by every worktree).
+- **Browser tests** use the vendored `webapp-testing` skill (Playwright, from Anthropic's published skills, Apache-2.0) when the project has a web UI.
+
 ## When to spawn
 
 Spawn only when **all** of these hold:

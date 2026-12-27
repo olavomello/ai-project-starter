@@ -24,6 +24,10 @@ Read before touching auth, data access, uploads, payments, or anything reachable
 - A commit that touches a sensitive path (dependency manifests, CI, infra, migrations, auth, payments, webhooks, uploads, `.claude/`) waits for a review by the `sys-security-check` agent (`docs/agents/sys-security-check.md`).
 - Full scans, their reports (`security/SECURITY_LOG_<date>.md`) and the priority-ordered `security/SECURITY_ROADMAP.md` come from that agent, on request. It reports and routes; it never fixes or touches data.
 
+## Before a pipeline runs
+
+The CI/CD agent does not start a pipeline without a clearance from `tst-qa-guard` for that exact commit (`node scripts/qa-gate.mjs status`). The test agent checks the workflow files and the tracked files, runs the gate and the tests, fixes what is its to fix, and routes the rest: CI files to the CI/CD agent, dependencies to Main, secrets and infrastructure to the Administrator. Details: `AGENT_TEAM.md`.
+
 ## If something is found
 
 1. Stop the current work.
