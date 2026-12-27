@@ -68,8 +68,11 @@ function parsePort(argv) {
 }
 const PORT = parsePort(process.argv.slice(2));
 
+// The page runs only its own code and talks only to this server.
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
 function send(res, status, body, contentType) {
-  res.writeHead(status, { 'content-type': contentType });
+  res.writeHead(status, { 'content-type': contentType, 'content-security-policy': CSP, 'x-content-type-options': 'nosniff' });
   res.end(body);
 }
 function sendJson(res, status, obj) {

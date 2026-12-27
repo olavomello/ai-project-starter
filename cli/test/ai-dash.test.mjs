@@ -195,3 +195,26 @@ test('GET rejects path traversal outside ai-dash/', async () => {
     assert.ok(res.status === 400 || res.status === 404);
   });
 });
+
+test('the dashboard page loads no script, style or module from another site', () => {
+  const page = readFileSync(join(HERE, '..', '..', 'template', 'ai-dash', 'index.html'), 'utf8');
+  const loads = /(?:\bimport[ \t]*\([ \t]*|\bfrom[ \t]*|@import[ \t]+)["'`](?:https?:)?\/\/|(?:<script[^>]*\bsrc|<link[^>]*\bhref)\s*=\s*["']?(?:https?:)?\/\/|@import\s+url\(["']?(?:https?:)?\/\//gi;
+  assert.deepEqual(page.match(loads) ?? [], []);
+});
+
+test('the page is served with a policy that blocks code from other sites', async () => {
+  const dir = makeRepo();
+  const port = 4631;
+  const child = startServer(dir, port);
+  try {
+    await waitForServer(port);
+    const res = await fetch(`http://127.0.0.1:${port}/`);
+    const policy = res.headers.get('content-security-policy') ?? '';
+    assert.match(policy, /default-src 'self'/);
+    assert.doesNotMatch(policy, /https?:|\*/);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  } finally {
+    await stop(child);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

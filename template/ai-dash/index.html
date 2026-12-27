@@ -126,6 +126,14 @@
         align-items: center;
         gap: 7px;
       }
+      .orb.spinning {
+        border: 2px solid currentColor;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: orb-spin 0.9s linear infinite;
+      }
+      @keyframes orb-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .orb.spinning { animation: none; } }
       .orb {
         width: 16px;
         height: 16px;
@@ -2868,35 +2876,15 @@
         }
       })();
 
-      // Animated loading indicators (thinking-orbs-universal, via CDN — https://libraries.dev/orbs).
-      // Vanilla JS build, no bundler required. Degrades to plain text if the CDN
-      // is unreachable, so a blocked network never breaks the dashboard itself.
-      let mountOrbFn = null;
-      const orbHandles = new Map();
-      const orbReady =
-        import("https://cdn.jsdelivr.net/npm/thinking-orbs-universal/+esm")
-          .then((mod) => {
-            mountOrbFn = mod.mountOrb;
-          })
-          .catch(() => {
-            mountOrbFn = false;
-          }); // CDN unreachable — callers fall back to text
-
-      async function showOrb(elId, state, size = 16) {
-        await orbReady;
-        const el = document.getElementById(elId);
-        if (!el || !mountOrbFn) return;
-        orbHandles.get(elId)?.destroy?.();
-        orbHandles.set(elId, mountOrbFn(el, { state, size }));
+      // Loading indicators: a ring drawn with CSS. The page loads no code from other sites.
+      function showOrb(elId) {
+        document.getElementById(elId)?.classList.add("spinning");
       }
       function hideOrb(elId) {
-        orbHandles.get(elId)?.destroy?.();
-        orbHandles.delete(elId);
-        const el = document.getElementById(elId);
-        if (el) el.innerHTML = "";
+        document.getElementById(elId)?.classList.remove("spinning");
       }
 
-      showOrb("orb", "searching");
+      showOrb("orb");
 
       const esc = (s) =>
         String(s).replace(
@@ -3960,7 +3948,7 @@
         <p><code>node scripts/ai-report.mjs</code></p>
         <p class="note">Commit <code>ai-dash/data.json</code> for the deployed dashboard to pick it up.</p>
       </div>`;
-          showOrb("orb-empty", "listening", 20);
+          showOrb("orb-empty");
         });
 
       // The app shell: greeting, the sidebar's navigation, and its system status.
