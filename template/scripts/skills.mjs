@@ -188,7 +188,10 @@ export function listSkills(dir = '.') {
       continue;
     }
     const fm = parseFrontmatter(readFileSync(file, 'utf8'));
-    const { errors, warnings } = validateSkill(entry, fm);
+    const v = validateSkill(entry, fm);
+    // A folder with SOURCE.md is an unmodified upstream copy: style warnings aren't ours to fix there, errors still count.
+    const errors = v.errors;
+    const warnings = existsSync(join(folder, 'SOURCE.md')) ? [] : v.warnings;
     out.push({
       dir: entry,
       name: fm.data.name || entry,

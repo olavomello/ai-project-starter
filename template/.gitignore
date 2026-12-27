@@ -6,6 +6,7 @@
 .agents/locks/
 .agents/worktrees/
 .agents/log/
+.agents/qa/
 
 # Secrets
 .env
