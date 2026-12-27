@@ -1932,6 +1932,41 @@
       @keyframes task-pulse { 50% { opacity: 0.25; } }
       @media (prefers-reduced-motion: reduce) { .task-pill.working i, .task-pill.in-progress i { animation: none; } }
 
+      /* ===== security page (Dash Shield) ===== */
+      #security { grid-column: 1 / -1; order: 10; }
+      #security[hidden] { display: none; }
+      .shield-head { display: flex; flex-wrap: wrap; align-items: center; gap: 22px 34px; margin: 4px 0 18px; }
+      .shield { position: relative; width: 148px; height: 148px; flex: none; --tone: var(--text-3); }
+      .shield svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+      .shield .track { fill: none; stroke: var(--grid); stroke-width: 9; }
+      .shield .fill { fill: none; stroke: var(--tone); stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray .5s ease; }
+      .shield .in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+      .shield .in svg { width: 22px; height: 22px; transform: none; color: var(--tone); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .shield .num { font-size: 38px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-1); }
+      .shield .of { font-size: 11.5px; color: var(--text-3); }
+      .shield.good { --tone: var(--good); } .shield.warn { --tone: var(--warning); } .shield.bad { --tone: var(--critical); }
+      .shield-meta { min-width: 220px; flex: 1; --tone: var(--text-3); }
+      .shield-meta.good { --tone: var(--good); } .shield-meta.warn { --tone: var(--warning); } .shield-meta.bad { --tone: var(--critical); }
+      .shield-name { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); font-weight: 600; }
+      .shield-grade { margin: 2px 0 6px; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+      .shield-grade i { font-style: normal; display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; font-size: 13px; color: var(--surface-1); background: var(--tone, var(--text-3)); }
+      .shield-note { margin: 0; font-size: 12.5px; color: var(--text-3); line-height: 1.5; max-width: 62ch; }
+      .sec-tiles { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+      .sec-tile { padding: 10px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); min-width: 104px; }
+      .sec-tile b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+      .sec-tile span { font-size: 12px; color: var(--text-3); }
+      .sec-h { margin: 18px 0 6px; font-size: 13px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+      .sec-empty { margin: 4px 0 0; font-size: 12.5px; color: var(--text-3); }
+      .sec-table td, .sec-table th { padding: 8px 10px; vertical-align: top; }
+      .sec-title { display: block; font-weight: 600; font-size: 13px; }
+      .sec-what { display: block; margin-top: 2px; font-size: 12px; color: var(--text-3); line-height: 1.4; }
+      .sec-loc { font-size: 11.5px; padding: 1px 6px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--border); word-break: break-all; }
+      .prio { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+        color: var(--text-2); background: color-mix(in srgb, var(--text-3) 16%, transparent); }
+      .prio.P0, .prio.P1 { color: var(--critical); background: color-mix(in srgb, var(--critical) 15%, transparent); }
+      .prio.P2 { color: var(--warning); background: color-mix(in srgb, var(--warning) 17%, transparent); }
+      .sec-fixed .sec-title { color: var(--text-2); }
+
       .live-foot { margin: 12px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--text-3); }
       li.bg-line { font-size: 12.5px; color: var(--text-3); }
 
@@ -2012,6 +2047,11 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9" /></svg
             >Tasks
+          </button>
+          <button type="button" data-nav="security" id="nav-security" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l8 3v6c0 4.5-3.2 8.3-8 9-4.8-.7-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg
+            >Security
           </button>
           <button type="button" data-nav="agents">
             <svg
@@ -2228,6 +2268,7 @@
             <section id="live" hidden></section>
             <section id="activity" hidden></section>
             <section id="tasks" hidden></section>
+            <section id="security" hidden></section>
             <div id="root"></div>
           </div>
         </div>
@@ -3942,6 +3983,7 @@
           recent: "recent",
           agents: "agents",
           tasks: "tasks",
+          security: "security",
         };
         const buttons = [...document.querySelectorAll(".nav button")];
         // A short glow on what the menu entry points at, so it is clear which part of the page is meant.
@@ -4335,6 +4377,75 @@
   }
   poll();
   timer = setInterval(poll, 3000);
+})();
+
+// Security page: what the security agent assessed, what is fixed and what is still open, under the Dash Shield score
+// (GET api/security, read from security/ by the local server; never published in data.json).
+(function setupSecurity() {
+  const host = document.getElementById('security');
+  const h = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const TONE = { Strong: 'good', Good: 'good', Fair: 'warn', Weak: 'bad', Critical: 'bad' };
+  const MARK = { good: '\u2713', warn: '!', bad: '\u2715' };
+  const C = 2 * Math.PI * 52;
+  let shown = false, misses = 0, timer = null;
+
+  function note(d) {
+    if (d.score === null) return 'No security scan has been recorded yet. Ask the sys-security-check agent for one; until then there is nothing to score, and an empty list does not mean the project is safe.';
+    const bits = [];
+    bits.push('Last scan ' + h(d.lastScan) + (d.daysSinceScan ? ' (' + d.daysSinceScan + ' days ago)' : ' (today)') + '.');
+    if (d.stale) bits.push('That is more than 30 days ago, so the score is capped at 80 until a new scan.');
+    if (d.commitsSinceScan) bits.push(d.commitsSinceScan + ' commit' + (d.commitsSinceScan === 1 ? '' : 's') + ' since that scan.');
+    bits.push('100 minus 40 per open P0, 20 per P1, 8 per P2, 3 per P3; an open P0 caps it at 25 and an open P1 at 70. Fixing an item removes its penalty.');
+    return bits.join(' ');
+  }
+
+  function row(i, fixed) {
+    return '<tr><td><span class="prio ' + i.priority + '">' + i.priority + '</span></td><td>' + h(i.id) + '</td>' +
+      '<td><span class="sec-title">' + h(i.title) + '</span>' + (i.what ? '<span class="sec-what">' + h(i.what) + '</span>' : '') +
+      (!fixed && i.fix ? '<span class="sec-what">Fix: ' + h(i.fix) + '</span>' : '') + '</td>' +
+      '<td>' + (i.location ? '<code class="sec-loc">' + h(i.location) + '</code>' : '&mdash;') + '</td>' +
+      '<td>' + h(i.owner || '\u2014') + '</td><td>' + h((fixed ? i.closedBy : i.found) || '\u2014') + '</td></tr>';
+  }
+  const table = (items, fixed) => '<div class="table-scroll"><table class="sec-table' + (fixed ? ' sec-fixed' : '') + '"><thead><tr><th>Priority</th><th>ID</th><th>Item</th><th>Where</th><th>Owner</th><th>' + (fixed ? 'Closed by' : 'Found in') + '</th></tr></thead><tbody>' + items.map((i) => row(i, fixed)).join('') + '</tbody></table></div>';
+
+  function draw(d) {
+    const tone = d.score === null ? '' : TONE[d.grade];
+    const n = d.score === null ? 0 : d.score;
+    const p = d.counts.byPriority;
+    host.innerHTML = '<div class="card"><h2>Security</h2>' +
+      '<div class="shield-head"><div class="shield ' + tone + '" role="img" aria-label="Dash Shield: ' + (d.score === null ? 'not scanned yet' : d.score + ' out of 100, ' + h(d.grade)) + '">' +
+        '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"></circle><circle class="fill" cx="60" cy="60" r="52" stroke-dasharray="' + (C * n / 100).toFixed(1) + ' ' + C.toFixed(1) + '"></circle></svg>' +
+        '<div class="in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.3-8 9-4.8-.7-8-4.5-8-9V6z"></path></svg>' +
+        '<span class="num">' + (d.score === null ? '&mdash;' : d.score) + '</span><span class="of">' + (d.score === null ? 'no scan' : 'of 100') + '</span></div></div>' +
+        '<div class="shield-meta ' + tone + '"><p class="shield-name">Dash Shield</p>' +
+        '<p class="shield-grade">' + (tone ? '<i aria-hidden="true">' + MARK[tone] + '</i>' : '') + h(d.grade) + '</p><p class="shield-note">' + note(d) + '</p></div></div>' +
+      '<div class="sec-tiles"><div class="sec-tile"><b>' + d.counts.assessed + '</b><span>Assessed</span></div><div class="sec-tile"><b>' + d.counts.fixed + '</b><span>Fixed</span></div>' +
+        '<div class="sec-tile"><b>' + d.counts.open + '</b><span>Still to fix</span></div>' +
+        '<div class="sec-tile"><b>' + (p.P0 + p.P1) + '</b><span>Critical open (P0, P1)</span></div></div>' +
+      '<h3 class="sec-h">Still to fix <span class="prio">' + d.open.length + '</span></h3>' + (d.open.length ? table(d.open, false) : '<p class="sec-empty">' + (d.score === null ? 'Nothing assessed yet.' : 'Nothing open in the last scan.') + '</p>') +
+      '<h3 class="sec-h">Already fixed <span class="prio">' + d.fixed.length + '</span></h3>' + (d.fixed.length ? table(d.fixed, true) : '<p class="sec-empty">Nothing fixed yet.</p>') +
+      (d.scans.length ? '<h3 class="sec-h">Scans</h3><p class="sec-what">' + d.scans.map((s) => h(s.date + (s.time ? ' ' + s.time : '') + (s.scannedCommit ? ' @ ' + s.scannedCommit.slice(0, 7) : ''))).join(' &middot; ') + '</p>' : '') +
+      '</div>';
+  }
+
+  async function poll() {
+    if (document.hidden) return;
+    try {
+      const r = await fetch('api/security', { cache: 'no-store' });
+      if (!r.ok) throw new Error(String(r.status));
+      const d = await r.json();
+      if (!d.counts) throw new Error('shape');
+      misses = 0;
+      draw(d);
+      host.hidden = false;
+      if (!shown) { shown = true; document.getElementById('nav-security').hidden = false; }
+    } catch {
+      // No local server (static hosting): the page stays out of the menu. A busy server gets a few more tries first.
+      if (!shown && ++misses >= 5) clearInterval(timer);
+    }
+  }
+  poll();
+  timer = setInterval(poll, 10000);
 })();
 
 // Desktop shell: when AI Dash runs inside the desktop window (scripts/ai-dash-app.mjs), the shell injects

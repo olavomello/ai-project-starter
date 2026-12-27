@@ -297,6 +297,7 @@ scripts/tasks.mjs                 the task taxonomy with a status per task, and 
 scripts/prices.mjs                reads and edits docs/model-prices.json (AI Dash > Settings > Model prices)
 scripts/ais-update.mjs            checks for a newer starter and applies the update (the mod's Update button)
 scripts/security-check.mjs        scans what is about to be committed for exposed secrets; the commit hook and the gate run it
+scripts/security-score.mjs        reads security/SECURITY_ROADMAP.md: items fixed and open, and the Dash Shield score (AI Dash's Security page)
 
 ai-dash/                          static monitoring page, deployable to Vercel with zero config
 docs/tasks.md                     fixed task taxonomy used by the log and listed in AI Dash's Tasks card
@@ -409,6 +410,8 @@ Both the log and `ai-dash/data.json` resolve to the repo's **shared git root**, 
 Opening `ai-dash/index.html` through `npx serve` or a static host still works: everything above that needs the local server stays hidden, and Settings falls back to showing the commands to run instead of live switches. Details of every endpoint and card: [`template/ai-dash/README.md`](template/ai-dash/README.md).
 
 **Real usage numbers instead of mostly zeros.** Getting the `AILOG_*` variables right by hand is easy to forget. The optional `ai-dash` session mod (next section) measures them for real, straight from Claude Code, and hands them to this same pipeline — nothing about the gate or the log format changes, the zeros just stop being zeros.
+
+**Security page and the Dash Shield score.** When the local server runs, the menu gains a **Security** entry (a shield icon). It lists everything `sys-security-check` assessed, **what is already fixed and what is still to fix** (priority, where, owner, the log that found or closed it), under the **Dash Shield**, a 0 to 100 score: 100 minus 40 per open P0, 20 per P1, 8 per P2 and 3 per P3, with an open P0 capping it at 25, an open P1 at 70 and a last scan older than 30 days at 80. Fixing an item removes its penalty. A project with no scan yet shows "not scanned yet" instead of 100: an empty roadmap that was never filled in is not a safe project. The data comes from `security/SECURITY_ROADMAP.md` through `GET api/security`, local only: file locations and findings are never written to `data.json`, which is published, so under static hosting the entry is simply absent. `node scripts/security-score.mjs` prints the same numbers in a terminal.
 
 ### Session mod (optional)
 

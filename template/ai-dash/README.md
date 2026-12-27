@@ -61,6 +61,11 @@ approve endpoint has the same guard as the Settings switch: a local Host and Ori
 `X-AI-Dash` header and a body of exactly `{ "id": "<item id>" }`. Under `npx serve` or a static host there is
 no endpoint, so the icon stays hidden. `node scripts/decisions.mjs list` prints the same items.
 
+`GET /api/security` feeds the **Security** page and its Dash Shield score (0 to 100), read from
+`security/SECURITY_ROADMAP.md` and the `SECURITY_LOG_*.md` reports. Local only, like skills: the findings and
+file locations are not part of the counts-only `data.json`, so under a static host the menu entry is absent.
+The score rules are in the header of `scripts/security-score.mjs`.
+
 `GET /api/skills` feeds the **Skills and agents** viewer (book icon): name,
 description, creation date, last usage and validity of every skill in `.claude/skills/`
 and agent in `docs/agents/`, never their bodies. Last usage

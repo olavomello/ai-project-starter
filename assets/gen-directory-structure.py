@@ -64,6 +64,7 @@ TREE = [
         ("tasks.mjs", "Task taxonomy with status, for the Tasks card", None),
         ("prices.mjs", "Read and edit docs/model-prices.json", None),
         ("security-check.mjs", "Scan staged changes for exposed secrets (hook + gate)", None),
+        ("security-score.mjs", "Dash Shield score and items from the security roadmap", None),
     ]),
     ("security", "Security agent reports: SECURITY_LOG_<date>.md, SECURITY_ROADMAP.md", []),
     ("ai-dash", "Static monitoring dashboard — zero-config Vercel deploy", []),

@@ -16,6 +16,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, normalize, extname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { statusOf, enableMod, disableMod } from './mod.mjs';
+import { readSecurity } from './security-score.mjs';
 import { listSkills, usageMap, NEVER } from './skills.mjs';
 import { readLive, readActivity } from './agent-live.mjs';
 import { field as fieldOf } from './agents-sync.mjs';
@@ -136,6 +137,12 @@ async function handleGetConfig(req, res) {
 }
 
 /** Names, descriptions, dates and validity of skills, functions and agents — never their bodies. */
+/** The Security page: items assessed, fixed and open, and the Dash Shield score. Local only: file:line details never go in data.json. */
+async function handleGetSecurity(req, res) {
+  if (!originOk(req, PORT)) return sendJson(res, 400, { error: 'bad host or origin' });
+  sendJson(res, 200, readSecurity(TARGET_DIR));
+}
+
 async function handleGetSkills(req, res) {
   if (!originOk(req, PORT)) return sendJson(res, 400, { error: 'bad host or origin' });
   const used = usageMap(TARGET_DIR);
@@ -288,6 +295,8 @@ const server = createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/live' && req.method === 'GET') return await handleGetLive(req, res);
     if (url.pathname === '/api/activity' && req.method === 'GET') return await handleGetActivity(req, res);
+    if (url.pathname === '/api/security' && req.method === 'GET') return await handleGetSecurity(req, res);
+    if (url.pathname === '/api/security') return send(res, 405, 'method not allowed', 'text/plain');
     if (url.pathname === '/api/skills' && req.method === 'GET') return await handleGetSkills(req, res);
     if (url.pathname === '/api/config' && req.method === 'GET') return await handleGetConfig(req, res);
     if (url.pathname === '/api/tasks' && req.method === 'GET') return await handleGetTasks(req, res);
