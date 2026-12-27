@@ -55,9 +55,16 @@ if [[ -x scripts/agent-team.sh ]]; then
 fi
 
 if command -v node >/dev/null 2>&1 && [[ -f scripts/security-check.mjs ]]; then
-  echo "--- security: exposed secrets in the staged change"
   # exit 1 = secrets (fails the gate); exit 3 = sensitive paths, which is the sys-security-check agent's review, not a gate failure
-  node scripts/security-check.mjs --staged; rc=$?
+  if [[ -n "${CI-}" ]]; then
+    # In CI nothing is staged, so the staged scan would look at an empty change: scan every tracked file instead.
+    # This also catches commits made outside the Claude Code hook (a plain terminal, an editor, another tool).
+    echo "--- security: exposed secrets in tracked files"
+    node scripts/security-check.mjs --tracked; rc=$?
+  else
+    echo "--- security: exposed secrets in the staged change"
+    node scripts/security-check.mjs --staged; rc=$?
+  fi
   [[ $rc -eq 1 ]] && FAILED=1
 fi
 

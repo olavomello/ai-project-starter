@@ -195,3 +195,25 @@ test('GET rejects path traversal outside ai-dash/', async () => {
     assert.ok(res.status === 400 || res.status === 404);
   });
 });
+
+test('the server sends a Content-Security-Policy that refuses scripts from other sites', async () => {
+  await withServer(4624, async (dir, port) => {
+    for (const path of ['/', '/api/config']) {
+      const res = await fetch(`http://127.0.0.1:${port}${path}`);
+      const csp = res.headers.get('content-security-policy') || '';
+      assert.match(csp, /script-src 'self' 'unsafe-inline'/, path);
+      assert.match(csp, /connect-src 'self'/, path);
+      assert.doesNotMatch(csp, /https?:/, `${path}: no outside host may be allowed`);
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff', path);
+    }
+  });
+});
+
+test('the dashboard page loads no code from another site', () => {
+  const html = readFileSync(join(HERE, '..', '..', 'template', 'ai-dash', 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /<script[^>]+src=/i, 'no <script src>');
+  assert.doesNotMatch(html, /import\s*\(\s*["'`]https?:/, 'no dynamic import from a URL');
+  assert.doesNotMatch(html, /\bfrom\s+["']https?:/, 'no static import from a URL');
+  assert.doesNotMatch(html, /<link[^>]+rel=["']?(stylesheet|modulepreload)[^>]+href=["']?https?:/i, 'no remote stylesheet');
+  assert.doesNotMatch(html, /jsdelivr|unpkg|cdnjs/i, 'no CDN host');
+});

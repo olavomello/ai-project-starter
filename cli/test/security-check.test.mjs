@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { scanLine, commitDir } from '../../template/scripts/security-check.mjs';
+import { scanLine, commitDir, commitsAll } from '../../template/scripts/security-check.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SCRIPT = join(ROOT, 'template', 'scripts', 'security-check.mjs');
@@ -190,4 +190,43 @@ test('a new project gets the agent and passes the agent-team check', () => {
     const r = spawnSync('bash', ['scripts/agent-team.sh', 'check'], { cwd: target, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('commitsAll spots -a, --all and short-flag groups, and nothing else', () => {
+  for (const c of ['git commit -a -m "x"', 'git commit -am "x"', 'git commit --all -m x', 'git -C sub commit -sam "x"', 'cd x && git commit -a']) assert.equal(commitsAll(c), true, c);
+  for (const c of ['git commit -m "fix -a flag"', 'git commit -m x', 'git commit --amend -m x', 'git status -a', 'git commit -m "x" && ls -a']) assert.equal(commitsAll(c), false, c);
+});
+
+test('git commit -a is scanned too: a secret that is modified but not staged blocks the commit', () => {
+  const { dir, git, done } = repo();
+  try {
+    writeFileSync(join(dir, 'config.js'), 'export const t = 1;\n');
+    git('add', '-A'); git('commit', '-q', '-m', 'add config');
+    writeFileSync(join(dir, 'config.js'), `export const t = "${GH}";\n`); // modified, never staged
+    assert.equal(hook(dir, 'git commit -m "feat: y"').status, 0, 'without -a nothing is staged, so nothing is committed');
+    const r = hook(dir, 'git commit -am "feat: y"');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /config\.js:1 {2}github-token/);
+    assert.ok(!r.stderr.includes(GH), 'the secret is never printed');
+  } finally { done(); }
+});
+
+test('the gate scans every tracked file in CI, where nothing is staged', () => {
+  const gate = readFileSync(join(ROOT, 'template', 'scripts', 'gate.sh'), 'utf8');
+  assert.match(gate, /CI-\}.*\n[^\n]*\n[^\n]*\n[^\n]*security-check\.mjs --tracked/s);
+  const { dir, git, done } = repo();
+  try {
+    writeFileSync(join(dir, 'config.js'), `export const t = "${GH}";\n`);
+    git('add', '-A'); git('commit', '-q', '-m', 'oops');
+    assert.equal(run(dir, '--staged').status, 0, 'the staged scan sees an empty change');
+    assert.equal(run(dir, '--tracked').status, 1, 'the tracked scan finds it');
+  } finally { done(); }
+});
+
+test('the template workflow limits the token and pins every action to a commit', () => {
+  const wf = readFileSync(join(ROOT, 'template', '.github', 'workflows', 'gate.yml'), 'utf8');
+  assert.match(wf, /^permissions:\n  contents: read$/m);
+  const uses = [...wf.matchAll(/^\s*- uses: (\S+)/gm)].map((m) => m[1]);
+  assert.ok(uses.length > 0);
+  for (const u of uses) assert.match(u, /@[0-9a-f]{40}$/, `${u} must be pinned to a full commit sha`);
 });

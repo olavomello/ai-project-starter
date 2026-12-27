@@ -4,11 +4,15 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+# The gate only reads the repository: no write access for the token, whatever the repository default is.
+permissions:
+  contents: read
 jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # Pinned to a commit (v4.3.1): a moved tag cannot change what runs here. Bump it on purpose, with the tag in the comment.
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
       # Add stack setup steps here (setup-node, setup-python, ...) before the gate.

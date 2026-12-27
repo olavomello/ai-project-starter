@@ -116,6 +116,10 @@ The format follows Keep a Changelog, and this project adheres to Semantic Versio
 
 ### Fixed
 
+- **Security: AI Dash no longer loads code from another site.** The loading animation came from a CDN package (jsDelivr, unpinned): if that package were tampered with, its code would have run inside the dashboard of every project made from the starter. The indicator is now drawn in CSS, the local server sends a `Content-Security-Policy` that refuses scripts from other sites (plus `nosniff`), and a test fails if an external script comes back.
+- **Security: the secret scan now covers CI and `git commit -a`.** In CI the gate scanned the staged change, which is empty there; it now scans every tracked file. The commit hook also scans `git commit -a`, including changes that were not staged. A commit made outside Claude Code is caught by the CI scan.
+- **Security: the workflow token is read-only and the action is pinned** to a full commit sha (`actions/checkout` v4.3.1).
+
 - Desktop shell: opened by hand it did nothing, with no window and no message (it exits with an error and has no console), and the launcher printed nothing while it worked, so "nothing happened" had no clue. The shell (0.1.1) now says what it is when opened by hand and reports a webview that cannot be created in a dialog (or, when started by the launcher, to the launcher), and has a dark background instead of a white flash. `ai-dash-app.mjs` prints what it is doing (server, which window it opens, why it fell back), keeps the shell's errors in `shell.log` in the cache folder (`--check` shows the last one) and still works with the 0.1.0 shell.
 
 - The directory-structure image at the top of the README did not show: `assets/gen-directory-structure.py` wrote the SVG in the Windows code page, so the dash and quotes in it were invalid UTF-8 and the file was not valid XML. It now writes UTF-8, and the image lists the scripts added since. The README's dashboard section describes what the dashboard does today (it still said Settings had a single switch and that Skills and agents shared a viewer).
