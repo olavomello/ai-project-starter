@@ -11,10 +11,11 @@ import { die, info, ok, section, warn } from './lib/log.js';
 import { installMod, claudeAvailable, installCommands } from './lib/claude-plugin.js';
 import { readText } from './lib/fsutil.js';
 import { runDoctor } from './doctor.js';
-import { guideAgentsSetup } from './setup.js';
+import { guideAgentsSetup, parseSecurity } from './setup.js';
 
-export async function init({ target, ref = 'main', source, noPrompt = false, mod, untangle }) {
+export async function init({ target, ref = 'main', source, noPrompt = false, mod, untangle, security }) {
   if (!target) die('usage: ai-project-starter init <target-dir> [--ref <branch-or-tag>] [--source <path-or-url>] [--no-prompt]');
+  if (security !== undefined) { try { parseSecurity(security); } catch (e) { die(e.message); } }
   if (existsSync(target) && readdirSync(target).length > 0) {
     die(`target "${target}" exists and is not empty`);
   }
@@ -33,13 +34,17 @@ export async function init({ target, ref = 'main', source, noPrompt = false, mod
     }
 
     const projectNameHint = basename(resolve(target));
-    const { configured, mod: enableModFlag, untangle: enableUntangle } = await guideAgentsSetup(target, {
-      skip: noPrompt, projectNameHint, modFlag: mod, untangleFlag: untangle,
+    const securityFlag = security;
+    const { configured, mod: enableModFlag, untangle: enableUntangle, security: securityLayers } = await guideAgentsSetup(target, {
+      skip: noPrompt, projectNameHint, modFlag: mod, untangleFlag: untangle, securityFlag,
     });
 
     // The optional untangle-codebase skill: copied into .claude/skills/ before the first commit, so it is
     // part of it and of the manifest baseline.
     if (enableUntangle) enableOptionalSkill(target, 'untangle-codebase');
+
+    // The optional security layers, after the guided setup so the Stack line of AGENTS.md can tell the stack.
+    for (const layer of securityLayers) enableSecurityLayer(target, layer);
 
     // Run before the manifest hashes are computed (below), so the first
     // commit and the manifest baseline both already include the toggle —
@@ -84,6 +89,21 @@ export async function init({ target, ref = 'main', source, noPrompt = false, mod
     info('  4. git remote add origin <your-repo> && git push -u origin main');
   } finally {
     cleanup();
+  }
+}
+
+function enableSecurityLayer(target, layer) {
+  const script = join(target, 'scripts', 'security-layers.mjs');
+  if (!existsSync(script)) {
+    warn(`Could not enable the ${layer} security layer: scripts/security-layers.mjs is missing from the template.`);
+    return;
+  }
+  try {
+    const out = execFileSync(process.execPath, [script, 'enable', layer, '--dir', target], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    ok(`security layer: ${out.trim()}`);
+  } catch (e) {
+    const why = String(e.stderr || e.message).replace(/^security-layers:\s*/, '').trim();
+    warn(`Security layer ${layer} not enabled: ${why}\n  Enable it later with \`node scripts/security-layers.mjs enable ${layer}\`.`);
   }
 }
 

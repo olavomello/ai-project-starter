@@ -79,6 +79,7 @@ I want to start a new project from the ai-project-starter template
    - Task token budget S / M / L (default: off)
    - Enable the in-session status mod for Claude Code (measures real tokens and models)? — Y/n (default: yes)
    - Add the optional `untangle-codebase` skill (a full refactor so agents read less and break less)? — y/N (default: no)
+   - Optional security layers — any of `ide-rules` (rules for assistants other than Claude Code), `ci` (a pull-request workflow: audit with lifecycle scripts off, secrets scan, Semgrep) and `devcontainer` (an isolated VS Code container, non-root); a list, `all` or `none` (default: `ide-rules,ci`)
 3. Write my answers into section 0 of the new project's `AGENTS.md` (the `- Name:`
    / `- Purpose (one line):` / `- Stack:` / `- Administrator:` lines, and the
    `Knobs` table below them, now including the task-token-budget row) — do not
@@ -93,6 +94,10 @@ I want to start a new project from the ai-project-starter template
    `node scripts/optional-skills.mjs enable untangle-codebase` inside the new project too, before
    the first commit. If I answered no (or blank), do nothing: the skill stays inert in
    `docs/optional-skills/` and can be enabled later with the same command.
+   For each security layer I chose, run `node scripts/security-layers.mjs enable <layer>` inside the new
+   project before the first commit (it detects the stack from the project's files or the Stack line of
+   `AGENTS.md`; if it cannot tell, ask me for it and pass `--stack node|python|go`). If I answered `none`,
+   do nothing: the layers stay inert in `docs/optional-security/` and can be enabled later with the same command.
 5. Run `node <path-to-the-clone-from-step-1>/cli/bin.js adopt <project-directory>
    --ref <the branch or tag you cloned>` so the project gets
    `.ai-project-starter.json` — the manifest `ai-project-starter update` needs to
@@ -246,7 +251,7 @@ Things worth knowing:
 
 | Command | Does |
 |---|---|
-| `init <dir>` | Same as `init-project.sh`, without the bash requirement. Interactively fills `AGENTS.md` section 0 when run in a terminal (`--no-prompt` to skip), including whether to turn on the optional session mod (`--mod`/`--no-mod` to decide non-interactively) and the optional `untangle-codebase` skill (`--untangle`/`--no-untangle`) |
+| `init <dir>` | Same as `init-project.sh`, without the bash requirement. Interactively fills `AGENTS.md` section 0 when run in a terminal (`--no-prompt` to skip), including whether to turn on the optional session mod (`--mod`/`--no-mod` to decide non-interactively) and the optional `untangle-codebase` skill (`--untangle`/`--no-untangle`) The optional security layers are asked too (`--security <list\|all\|none>` / `--no-security`). |
 | `update [dir]` | Pulls starter improvements into an already-created project — conservatively, see above |
 | `adopt [dir]` | Registers a project made with `init-project.sh` (or by hand) so `update` can track it |
 | `doctor [dir] [--fix]` | Structural health check — required files, valid `VERSION`, changelog shape, each `docs/agents/*.md` well-formed — plus the Claude Code setup the dashboard needs: live-agent hooks, `.env` deny rules, the session mod's pin and whether its plugin is installed, uncommitted setup files. `--fix` repairs what is safe and never commits |
@@ -286,6 +291,7 @@ scripts/ai-report.mjs             aggregate the log into ai-dash/data.json
 scripts/adr.mjs                   create/list/link Architecture Decision Records (Node, cross-platform)
 scripts/mod.mjs                   toggle the optional ai-dash session mod (.claude/settings.json)
 scripts/optional-skills.mjs       enable/disable the optional skills shipped in docs/optional-skills/ (untangle-codebase)
+scripts/security-layers.mjs       enable/disable the optional security layers shipped in docs/optional-security/ (ide-rules, ci, devcontainer), adapted to the stack
 scripts/skills.mjs                list, create and validate skills (YAML frontmatter); records usage for "last usage"
 scripts/ai-dash.mjs               local server for ai-dash/, incl. the Settings area's API and /api/live
 scripts/ai-dash-app.mjs           opens AI Dash in its own window (small desktop shell, or Edge/Chrome app mode); installs and updates the shell itself
@@ -427,6 +433,17 @@ Two skills are vendored in the template and travel with every project (`.claude/
 | `photo-generation` | Routes photorealistic images to OpenAI; non-photographic assets (icons, diagrams, UI, charts) stay with Claude |
 
 **Optional: `untangle-codebase`.** A third skill, the published [untangle-codebase](https://buildwithclaude.com/skill/untangle-codebase) from [caldoai/skills](https://github.com/caldoai/skills) (MIT, shipped unmodified with its license and a `SOURCE.md`). Run on purpose with `/untangle-codebase [area]` (it never starts by itself), it refactors the codebase to the end: it lists every hidden link, needless link and surplus piece without changing anything, redesigns from first principles, fixes the list and has subagents re-check, offering to also drop comments that only restate code and tests that could not catch a bug. It ships inert in `docs/optional-skills/untangle-codebase/` and is applied only if you say yes to its question at setup (`init` asks it, right after the session-mod question, default no; `--untangle` / `--no-untangle` answer it outright; the bootstrap prompt asks it too). Later, `node scripts/optional-skills.mjs enable untangle-codebase` (or `disable`, which leaves a skill you edited alone) switches it on or off; `status` lists what is available.
+
+**Optional security layers.** Three setup choices that ship inert in `docs/optional-security/` and are applied only when you pick them (`init` asks right after the untangle question, with `ide-rules,ci` as the default; `--security ide-rules,ci,devcontainer|all|none` / `--no-security` answer it outright; the bootstrap prompt asks it too; with `--no-prompt` and no flag, none is applied):
+
+| Layer | What it adds | Cost |
+|---|---|---|
+| `ide-rules` | `.cursorrules` and `.github/copilot-instructions.md`: no dependency changes without asking, no `curl \| sh`, no `eval`/`exec`, no obfuscation, no secrets. For assistants that do not read `AGENTS.md`; Claude Code already has it plus hooks and `permissions.deny`, which enforce what text only asks. | None |
+| `ci` | `.github/workflows/ai-security-check.yml` on pull requests: install with lifecycle scripts off (`npm ci --ignore-scripts`; wheels-only for Python), dependency audit, the exposed-secrets scan over every tracked file, and Semgrep (as a warning first). Actions pinned to commits, read-only token. Socket.dev is a GitHub App, not a step here. | A few minutes per PR; `--ignore-scripts` breaks packages that need an install script |
+| `devcontainer` | `.devcontainer/devcontainer.json`: non-root user, `--cap-drop=ALL`, `no-new-privileges`, no extra mounts. VS Code and Docker only. | Slower; can break tools that need privileges or Docker inside |
+
+The stack (node, python, go) is read from `package.json` / `pyproject.toml` / `go.mod` or the Stack line of `AGENTS.md`; if it cannot be told, the layer says so and asks for `--stack` instead of guessing. Later, `node scripts/security-layers.mjs enable <layer|all> [--stack ...]` (or `disable`, which leaves a file you edited alone; `status` lists the layers). It never overwrites a different existing file without `--force`.
+
 
 Account-level and plugin skills are **referenced, not copied** — vendoring them would duplicate files that already load automatically. `AGENTS.md` section 6 tells agents when to reach for `dataviz` (charts), `frontend-design` (UI), `skill-creator` (capturing a repeated procedure) and `deep-research`; if one isn't installed, the agent just works without it. Project-specific skills you write later belong in the project's own `.claude/skills/`; promote one to the starter only when it applies to every project.
 

@@ -1,0 +1,16 @@
+{
+  "name": "isolated project container",
+  "image": "mcr.microsoft.com/devcontainers/go:1",
+  "remoteUser": "vscode",
+  "containerUser": "vscode",
+  "runArgs": ["--cap-drop=ALL", "--security-opt=no-new-privileges"],
+  "mounts": [],
+  "features": {},
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "security.workspace.trust.enabled": true
+      }
+    }
+  }
+}
