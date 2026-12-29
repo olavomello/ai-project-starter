@@ -45,6 +45,7 @@ I want to start a new project from the ai-project-starter template
    - Task token budget S / M / L (default: off)
    - Enable the in-session status mod for Claude Code (measures real tokens and models)? — Y/n (default: yes)
    - Add the optional `untangle-codebase` skill (a full refactor so agents read less and break less)? — y/N (default: no)
+   - Optional security layers — any of `ide-rules` (rules for assistants other than Claude Code), `ci` (a pull-request workflow: audit with lifecycle scripts off, secrets scan, Semgrep) and `devcontainer` (an isolated VS Code container, non-root); a list, `all` or `none` (default: `ide-rules,ci`)
 3. Write my answers into section 0 of the new project's `AGENTS.md` (the `- Name:`
    / `- Purpose (one line):` / `- Stack:` / `- Administrator:` lines, and the
    `Knobs` table below them, now including the task-token-budget row) — do not
@@ -59,6 +60,10 @@ I want to start a new project from the ai-project-starter template
    `node scripts/optional-skills.mjs enable untangle-codebase` inside the new project too, before
    the first commit. If I answered no (or blank), do nothing: the skill stays inert in
    `docs/optional-skills/` and can be enabled later with the same command.
+   For each security layer I chose, run `node scripts/security-layers.mjs enable <layer>` inside the new
+   project before the first commit (it detects the stack from the project's files or the Stack line of
+   `AGENTS.md`; if it cannot tell, ask me for it and pass `--stack node|python|go`). If I answered `none`,
+   do nothing: the layers stay inert in `docs/optional-security/` and can be enabled later with the same command.
 5. Run `node <path-to-the-clone-from-step-1>/cli/bin.js adopt <project-directory>
    --ref <the branch or tag you cloned>` so the project gets
    `.ai-project-starter.json` — the manifest `ai-project-starter update` needs to

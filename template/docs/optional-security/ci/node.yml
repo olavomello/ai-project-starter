@@ -1,0 +1,33 @@
+# Security checks on every pull request: dependency audit with lifecycle scripts off, exposed secrets,
+# static analysis. Added by `node scripts/security-layers.mjs enable ci`.
+name: ai-security-check
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: lts/*
+      # Needs a package-lock.json. With pnpm or yarn, use their frozen-lockfile install with scripts off.
+      - name: Install without lifecycle scripts
+        run: npm ci --ignore-scripts
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - name: Exposed secrets in tracked files
+        run: node scripts/security-check.mjs --tracked
+      # Starts as a warning so the first run does not block everything. Remove continue-on-error once the
+      # findings are triaged. Check the ruleset name against the current Semgrep docs.
+      - name: Static analysis (Semgrep)
+        continue-on-error: true
+        run: |
+          python3 -m pip install --user semgrep
+          semgrep scan --config p/default --error --metrics off
+      # Supply-chain scanning of new packages (Socket.dev) is installed as a GitHub App from socket.dev, not as a
+      # step here. Verify the current setup on their site before relying on it.

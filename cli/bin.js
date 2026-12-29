@@ -21,6 +21,8 @@ function parseFlags(argv) {
     if (a === '--no-prompt') { flags.noPrompt = true; continue; }
     if (a === '--mod') { flags.mod = true; continue; }
     if (a === '--no-mod') { flags.mod = false; continue; }
+    if (a === '--security') { flags.security = argv[++i]; continue; }
+    if (a === '--no-security') { flags.security = 'none'; continue; }
     if (a === '--untangle') { flags.untangle = true; continue; }
     if (a === '--no-untangle') { flags.untangle = false; continue; }
     if (a === '--local') { flags.local = true; continue; }
@@ -39,7 +41,7 @@ function parseFlags(argv) {
 const HELP = `ai-project-starter — bootstrap and maintain projects built on the starter.
 
 Usage:
-  ai-project-starter init <target-dir> [--ref <branch-or-tag>] [--source <path-or-url>] [--no-prompt] [--mod|--no-mod] [--untangle|--no-untangle]
+  ai-project-starter init <target-dir> [--ref <branch-or-tag>] [--source <path-or-url>] [--no-prompt] [--mod|--no-mod] [--untangle|--no-untangle] [--security <layers>|--no-security]
       Create a new project from the starter template. Interactively asks for
       AGENTS.md section 0 (name, purpose, stack, administrator, knobs,
       including the optional session mod) when run in a terminal, so the
@@ -48,6 +50,10 @@ Usage:
       answers the session-mod question outright, interactive or not.
       The same for --untangle/--no-untangle and the optional untangle-codebase
       skill (off unless asked for).
+      --security takes ide-rules, ci, devcontainer (comma separated), all or none:
+      the optional security layers (rules for other assistants, a pull-request
+      security workflow, an isolated dev container), adapted to the stack. Asked
+      in the terminal with ide-rules and ci as the default; off when not asked.
 
   ai-project-starter update [<target-dir>] [--ref <branch-or-tag>] [--source <path>] [--dry-run]
       Pull starter improvements into an existing project. Only ever changes a
@@ -82,7 +88,7 @@ switch (cmd) {
     const { positional, flags } = parseFlags(rest);
     await init({
       target: positional[0], ref: flags.ref, source: flags.source,
-      noPrompt: !!flags.noPrompt, mod: flags.mod, untangle: flags.untangle,
+      noPrompt: !!flags.noPrompt, mod: flags.mod, untangle: flags.untangle, security: flags.security,
     });
     break;
   }

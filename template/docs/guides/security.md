@@ -38,3 +38,4 @@ Disabling a security control, weakening auth for convenience, storing PII in a n
 
 - AI Dash loads no code from other sites, and its local server sends a Content-Security-Policy that refuses any (`script-src 'self' 'unsafe-inline'`). A CDN package that is tampered with cannot run in the dashboard. Do not add a `<script src>` or an `import()` from a URL: vendor the code or write it in the page.
 - The CI workflow (`.github/workflows/gate.yml`) gives the token read access only and pins each action to a full commit sha. Bump a pin on purpose, and keep the version in the trailing comment.
+- Optional security layers (`node scripts/security-layers.mjs status`): `ide-rules` (rules for other assistants), `ci` (pull-request audit with lifecycle scripts off, secrets scan, Semgrep) and `devcontainer` (isolated VS Code container). Chosen at setup, adapted to the stack, never applied without being asked. Text rules only ask; hooks, `permissions.deny` and CI enforce.
